@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import HeroSection from "@/components/home/hero-section"
+import WhyChooseUs from "@/components/home/why-choose-us"
 
 
 export const metadata: Metadata = {
@@ -13,6 +14,7 @@ export default function Page() {
   return (
     <>
       <HeroSection />
+      <WhyChooseUs></WhyChooseUs>
      
     </>
   )
