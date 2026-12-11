@@ -209,7 +209,7 @@ export default function AddMenuItemPage() {
 
     if (fileInputRef.current) fileInputRef.current.value = ""
   }
-
+  
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
@@ -255,6 +255,7 @@ export default function AddMenuItemPage() {
       if (response.status === 403 && /free plan/i.test(message)) {
         setPlanError(message)
         toast.error("You have reached the Free plan limit.")
+        router.push("/checkout")
         return
       }
 
