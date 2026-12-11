@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { getUserFromClient } from "@/lib/getUserFromClient"
 import { Toast } from "@base-ui/react"
 import { toast } from "sonner"
+import { getTokenFromClient } from "@/lib/getTokenFromClient"
 
 type MenuItem = {
   _id: string
@@ -44,7 +45,7 @@ const BrowseMenuPage = () => {
   const [location, setLocation] = useState("")
   const [menus, setMenus] = useState<MenuItem[]>([])
   const [loading, setLoading] = useState(false)
-
+  
   useEffect(() => {
     const fetchMenus = async () => {
       try {
@@ -55,10 +56,9 @@ const BrowseMenuPage = () => {
         if (search) params.append("search", search)
         if (category) params.append("category", category)
         if (location) params.append("location", location)
-
+          const token = getTokenFromClient()
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/menu?${params}`
-        )
+          `${process.env.NEXT_PUBLIC_API_URL}/menu?${params}`)
 
         const data = await res.json()
         setMenus(data)
