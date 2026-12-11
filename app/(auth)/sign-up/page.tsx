@@ -192,7 +192,7 @@ export default function SignUpPage() {
       }
 
       toast.success("Welcome to PizzaHub! Your account is ready.")
-      router.push(getDashboardPath(role))
+      router.push(getDashboardPath())
       router.refresh()
     } catch {
       toast.error("Something went wrong. Please try again.")

@@ -53,8 +53,7 @@ const Navbar = () => {
   const { data: session, isPending } = authClient.useSession()
 
   const user = session?.user ?? null
-  const role = (user as { role?: string } | null)?.role
-  const dashboardPath = getDashboardPath(role)
+  const dashboardPath = getDashboardPath()
 
   // Dashboard is only part of the navigation for signed-in users.
   const links = user

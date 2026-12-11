@@ -39,7 +39,7 @@ export default function SignInPage() {
       if (!isActive || !data?.user) return
 
       const role = (data.user as { role?: string }).role
-      if (role) router.replace(getDashboardPath(role))
+      if (role) router.replace(getDashboardPath())
     })
 
     return () => {
@@ -97,7 +97,7 @@ export default function SignInPage() {
       }
 
       toast.success("Welcome back!")
-      router.push(getDashboardPath(role))
+      router.push(getDashboardPath())
       router.refresh()
     } catch {
       toast.error("Something went wrong. Please try again.")
