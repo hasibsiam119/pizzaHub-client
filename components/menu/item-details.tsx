@@ -3,13 +3,24 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowLeft, MapPin, Pizza, ShoppingBag, Store } from "lucide-react"
+import {
+  ArrowLeft,
+  Crown,
+  MapPin,
+  Pizza,
+  ShoppingBag,
+  Store,
+} from "lucide-react"
+import { toast } from "sonner"
 
+import { authClient } from "@/lib/auth-client"
+import { cn } from "@/lib/utils"
+import OrderDialog from "@/components/menu/order-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
 
 export type MenuItem = {
   _id: string
@@ -21,6 +32,7 @@ export type MenuItem = {
   location: string
   vendorId?: string
   vendorName: string
+  vendorPremium?: boolean
   status?: string
   isActive?: boolean
   description?: string
@@ -31,6 +43,10 @@ type ItemDetailsProps = {
 }
 
 export default function ItemDetails({ item }: ItemDetailsProps) {
+  const router = useRouter()
+  const { data: session, isPending } = authClient.useSession()
+  const role = (session?.user as { role?: string } | null)?.role
+
   // The API currently returns one `image`, but also accept an `images` array
   // so the gallery works as soon as vendors can upload multiple photos.
   const images = item.images?.length
@@ -40,6 +56,24 @@ export default function ItemDetails({ item }: ItemDetailsProps) {
       : []
 
   const [activeImage, setActiveImage] = useState(images[0] ?? "")
+  const [orderOpen, setOrderOpen] = useState(false)
+
+  const handleOrderNow = () => {
+    if (isPending) return
+
+    if (!session?.user) {
+      toast.error("Please sign in as a pizza lover to place an order.")
+      router.push("/sign-in")
+      return
+    }
+
+    if (role && role !== "customer") {
+      toast.error("Only pizza lovers can place orders.")
+      return
+    }
+
+    setOrderOpen(true)
+  }
 
   return (
     <main className="bg-[#fdf7ee] py-8 sm:py-12 dark:bg-[#14100e]">
@@ -167,6 +201,7 @@ export default function ItemDetails({ item }: ItemDetailsProps) {
                 <Button
                   type="button"
                   size="lg"
+                  onClick={handleOrderNow}
                   className="mt-6 h-12 w-full rounded-full bg-[#e8452c] text-base font-semibold text-white shadow-sm shadow-orange-900/20 hover:bg-[#d13a23]"
                 >
                   <ShoppingBag className="size-5" />
@@ -181,9 +216,18 @@ export default function ItemDetails({ item }: ItemDetailsProps) {
                         Vendor
                       </p>
                     </div>
-                    <p className="mt-2 text-sm font-semibold">
-                      {item.vendorName}
-                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold">{item.vendorName}</p>
+                      {item.vendorPremium && (
+                        <Badge
+                          variant="secondary"
+                          className="bg-amber-500/10 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300"
+                        >
+                          <Crown className="size-3" />
+                          Pro
+                        </Badge>
+                      )}
+                    </div>
                   </div>
 
                   <div className="rounded-xl bg-[#fdf7ee] p-4 ring-1 ring-black/5 dark:bg-[#14100e] dark:ring-white/10">
@@ -203,6 +247,10 @@ export default function ItemDetails({ item }: ItemDetailsProps) {
           </motion.div>
         </div>
       </div>
+
+      {orderOpen && (
+        <OrderDialog item={item} open={orderOpen} onOpenChange={setOrderOpen} />
+      )}
     </main>
   )
 }
