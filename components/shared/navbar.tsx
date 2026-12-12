@@ -135,7 +135,7 @@ const Navbar = () => {
         {/* Actions */}
         <div className="flex items-center gap-1 justify-self-end sm:gap-2">
           <Link
-            href="/cart"
+            href="/dashboard/my-orders"
             aria-label="View cart"
             className={buttonVariants({
               variant: "ghost",
