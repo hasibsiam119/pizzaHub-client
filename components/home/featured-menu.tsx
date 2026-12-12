@@ -79,7 +79,7 @@ export default function FeaturedMenu() {
   }, [reloadKey])
 
   return (
-    <section className="bg-white py-16 sm:py-20 dark:bg-[#191210]">
+    <section className="bg-[#fdf7ee] py-16 sm:py-20 dark:bg-[#14100e]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">

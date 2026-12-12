@@ -44,10 +44,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { pizzaCategories } from "@/lib/categories"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
-
-const categories = ["Vegetarian", "Chicken", "Meat"]
 
 type MenuStatus = "pending" | "approved" | "rejected"
 
@@ -345,7 +344,7 @@ export default function ManageMenuItemsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All categories</SelectItem>
-                {categories.map((category) => (
+                {pizzaCategories.map((category) => (
                   <SelectItem key={category} value={category}>
                     {category}
                   </SelectItem>

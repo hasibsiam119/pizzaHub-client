@@ -1,10 +1,18 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { motion } from "framer-motion"
-import { ArrowRight, MapPin, Pizza, Search, Store } from "lucide-react"
+import {
+  ArrowRight,
+  ArrowUpDown,
+  MapPin,
+  Pizza,
+  Search,
+  Store,
+} from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -20,6 +28,7 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getUserFromClient } from "@/lib/getUserFromClient"
+import { pizzaCategories } from "@/lib/categories"
 import { Toast } from "@base-ui/react"
 import { toast } from "sonner"
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
@@ -36,16 +45,41 @@ type MenuItem = {
 }
 
 // These match the categories and locations available in the menu collection.
-const categories = ["Vegetarian", "Chicken", "Meat"]
 const locations = ["Dhaka", "Chattogram", "Khulna", "Rajshahi", "Sylhet"]
 
+type SortOption = "default" | "price_asc" | "price_desc"
+
+const sortLabels: Record<SortOption, string> = {
+  default: "Default",
+  price_asc: "Price: Low to High",
+  price_desc: "Price: High to Low",
+}
+
+function getNextSort(sort: SortOption): SortOption {
+  if (sort === "default") return "price_asc"
+  if (sort === "price_asc") return "price_desc"
+  return "default"
+}
+
 const BrowseMenuPage = () => {
+  return (
+    <Suspense fallback={<BrowseMenuFallback />}>
+      <BrowseMenuContent />
+    </Suspense>
+  )
+}
+
+const BrowseMenuContent = () => {
+  const searchParams = useSearchParams()
+  const initialCategory = searchParams.get("category") ?? ""
+
   const [search, setSearch] = useState("")
-  const [category, setCategory] = useState("")
+  const [category, setCategory] = useState(initialCategory)
   const [location, setLocation] = useState("")
+  const [sort, setSort] = useState<SortOption>("default")
   const [menus, setMenus] = useState<MenuItem[]>([])
   const [loading, setLoading] = useState(false)
-  
+
   useEffect(() => {
     const fetchMenus = async () => {
       try {
@@ -56,9 +90,11 @@ const BrowseMenuPage = () => {
         if (search) params.append("search", search)
         if (category) params.append("category", category)
         if (location) params.append("location", location)
-          const token = getTokenFromClient()
+        if (sort !== "default") params.append("sort", sort)
+        const token = getTokenFromClient()
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/menu?${params}`)
+          `${process.env.NEXT_PUBLIC_API_URL}/menu?${params}`
+        )
 
         const data = await res.json()
         setMenus(data)
@@ -70,14 +106,17 @@ const BrowseMenuPage = () => {
     }
 
     fetchMenus()
-  }, [search, category, location])
+  }, [search, category, location, sort])
 
-  const hasFilters = Boolean(search || category || location)
+  const hasFilters = Boolean(
+    search || category || location || sort !== "default"
+  )
 
   const clearFilters = () => {
     setSearch("")
     setCategory("")
     setLocation("")
+    setSort("default")
   }
 
   return (
@@ -109,7 +148,7 @@ const BrowseMenuPage = () => {
             transition={{ duration: 0.4, delay: 0.1 }}
             className="mt-8 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 sm:p-5 dark:bg-[#211a16] dark:ring-white/10"
           >
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_220px]">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_220px_220px_auto]">
               {/* Search */}
               <div className="grid gap-1.5 md:col-span-2 lg:col-span-1">
                 <Label htmlFor="menu-search">Search</Label>
@@ -144,7 +183,7 @@ const BrowseMenuPage = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All categories</SelectItem>
-                    {categories.map((item) => (
+                    {pizzaCategories.map((item) => (
                       <SelectItem key={item} value={item}>
                         {item}
                       </SelectItem>
@@ -178,6 +217,21 @@ const BrowseMenuPage = () => {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+
+              {/* Price sort */}
+              <div className="grid gap-1.5">
+                <p className="text-sm leading-none font-medium">Sort by</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setSort(getNextSort(sort))}
+                  aria-label={`Sort by price. Current order: ${sortLabels[sort]}. Click to change.`}
+                  className="h-10 justify-start rounded-full px-4 font-medium"
+                >
+                  <ArrowUpDown className="size-4" />
+                  {sortLabels[sort]}
+                </Button>
               </div>
             </div>
           </motion.div>
@@ -347,6 +401,28 @@ function SkeletonCard() {
         <Skeleton className="h-10 w-full rounded-full" />
       </div>
     </div>
+  )
+}
+
+function BrowseMenuFallback() {
+  return (
+    <main>
+      <section className="bg-[#fdf7ee] py-10 sm:py-14 dark:bg-[#14100e]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="mt-4 h-10 w-80 max-w-full" />
+          <Skeleton className="mt-4 h-4 w-full max-w-xl" />
+          <div className="mt-8 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5 sm:p-5 dark:bg-[#211a16] dark:ring-white/10">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_220px_220px_auto]">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   )
 }
 

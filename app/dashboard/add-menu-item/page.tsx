@@ -9,6 +9,7 @@ import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
+import { pizzaCategories } from "@/lib/categories"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -22,7 +23,6 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 
-const categories = ["Vegetarian", "Chicken", "Meat"]
 const locations = ["Dhaka", "Chattogram", "Khulna", "Rajshahi", "Sylhet"]
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
@@ -250,7 +250,6 @@ export default function AddMenuItemPage() {
 
       const data = await response.json()
 
-      
       if (response.status === 403 && data.message?.includes("Free plan")) {
         toast.error(data.message)
         router.push("/checkout")
@@ -377,7 +376,7 @@ export default function AddMenuItemPage() {
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories.map((item) => (
+                    {pizzaCategories.map((item) => (
                       <SelectItem key={item} value={item}>
                         {item}
                       </SelectItem>

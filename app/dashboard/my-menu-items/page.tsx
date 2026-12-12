@@ -27,6 +27,7 @@ import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
+import { pizzaCategories } from "@/lib/categories"
 import { cn } from "@/lib/utils"
 import EmptyPanel from "@/components/dashboard/empty-panel"
 import { Badge } from "@/components/ui/badge"
@@ -54,7 +55,6 @@ import { Textarea } from "@/components/ui/textarea"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
 
-const categories = ["Vegetarian", "Chicken", "Meat"]
 const locations = ["Dhaka", "Chattogram", "Khulna", "Rajshahi", "Sylhet"]
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
@@ -1062,7 +1062,7 @@ function EditItemSheet({
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories.map((option) => (
+                    {pizzaCategories.map((option) => (
                       <SelectItem key={option} value={option}>
                         {option}
                       </SelectItem>

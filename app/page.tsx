@@ -4,6 +4,7 @@ import HeroSection from "@/components/home/hero-section"
 import WhyChooseUs from "@/components/home/why-choose-us"
 import HowItWorks from "@/components/home/how-it-works"
 import FeaturedMenu from "@/components/home/featured-menu"
+import PizzaCategories from "@/components/PizzaCategories"
 
 export const metadata: Metadata = {
   title: "PizzaHub — Fresh pizza, delivered hot",
@@ -15,7 +16,9 @@ export default function Page() {
   return (
     <>
       <HeroSection />
+      
       <FeaturedMenu />
+      <PizzaCategories />
       <WhyChooseUs></WhyChooseUs>
       <HowItWorks></HowItWorks>
     </>

@@ -191,8 +191,11 @@ const Navbar = () => {
               <DropdownMenuContent align="end" className="w-64">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel className="px-2 py-2">
-                    <span className="block truncate text-sm font-medium text-foreground">
+                    <span className="block truncate text-lg font-medium text-foreground">
                       {user.name}
+                    </span>
+                    <span className="block truncate text-xs font-bold text-muted-foreground">
+                      {(user as { role?: string }).role}
                     </span>
                     <span className="block truncate text-xs font-normal text-muted-foreground">
                       {user.email}
