@@ -1,3 +1,4 @@
+import { checkoutVerify } from '@/lib/payment'
 import { stripe } from '@/lib/stripe'
 import { redirect } from 'next/navigation'
 
@@ -15,7 +16,11 @@ export default async function Success({
 
     const {
         status,
-        customer_details
+        customer_details,
+        customer_email,
+        metadata,
+        payment_intent,
+        payment_status
     } = await stripe.checkout.sessions.retrieve(session_id, {
         expand: ['line_items', 'payment_intent']
     })
@@ -24,7 +29,12 @@ export default async function Success({
         return redirect('/')
     }
 
-    if (status === 'complete') {
+    if (status === 'complete' && payment_status === "paid")
+      
+
+        {
+
+        const result = await checkoutVerify(session_id);
         return (
             <section id="success">
                 <p>

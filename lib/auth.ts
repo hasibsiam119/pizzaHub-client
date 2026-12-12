@@ -20,6 +20,13 @@ export const auth = betterAuth({
             },
         },
     },
+    premium: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: false, // security: যাতে কেউ API কল করে নিজেকে premium বানাতে না পারে
+    },
+
     plugins: [jwt()],
 
     session: {

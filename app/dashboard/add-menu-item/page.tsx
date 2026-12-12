@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { ImagePlus, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
+import { authClient } from "@/lib/auth-client"
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -209,7 +210,7 @@ export default function AddMenuItemPage() {
 
     if (fileInputRef.current) fileInputRef.current.value = ""
   }
-  
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
@@ -227,7 +228,7 @@ export default function AddMenuItemPage() {
       const token = await getTokenFromClient()
 
       if (!token) {
-        toast.error("Your session has expired. Please sign in again.")
+        toast.error("Please sign in again.")
         return
       }
 
@@ -247,31 +248,25 @@ export default function AddMenuItemPage() {
         }),
       })
 
-      const data = (await response.json().catch(() => null)) as {
-        message?: string
-      } | null
-      const message = data?.message || "Something went wrong. Please try again."
+      const data = await response.json()
 
-      if (response.status === 403 && /free plan/i.test(message)) {
-        setPlanError(message)
-        toast.error("You have reached the Free plan limit.")
+      
+      if (response.status === 403 && data.message?.includes("Free plan")) {
+        toast.error(data.message)
         router.push("/checkout")
         return
       }
 
       if (!response.ok) {
-        throw new Error(message)
+        toast.error(data.message || data.msg || "Failed to add menu item.")
+        return
       }
 
-      toast.success(message)
+      toast.success(data.message)
       resetForm()
       router.push("/dashboard/my-menu-items")
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Failed to add the menu item. Please try again."
-      )
+    } catch {
+      toast.error("Something went wrong. Please try again.")
     } finally {
       setIsSubmitting(false)
     }
