@@ -97,21 +97,21 @@ const statusMeta: Record<
   approved: {
     label: "Approved",
     className:
-      "border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-400",
+      "border-transparent bg-emerald-100 text-emerald-800 ring-emerald-300/70 dark:bg-emerald-400/20 dark:text-emerald-200 dark:ring-emerald-400/30",
     icon: BadgeCheck,
     note: "Approved by the admin. Customers can order it while it is available.",
   },
   pending: {
     label: "Pending review",
     className:
-      "bg-amber-500/10 text-amber-700 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-300",
+      "border-transparent bg-amber-100 text-amber-800 ring-amber-300/70 dark:bg-amber-400/20 dark:text-amber-200 dark:ring-amber-400/30",
     icon: Clock3,
     note: "Waiting for admin approval. It is hidden from customers until it is approved.",
   },
   rejected: {
     label: "Rejected",
     className:
-      "bg-destructive/10 text-destructive ring-destructive/20 dark:bg-destructive/20",
+      "border-transparent bg-red-100 text-red-800 ring-red-300/70 dark:bg-red-400/20 dark:text-red-200 dark:ring-red-400/30",
     icon: CircleX,
     note: "Rejected by the admin, so it is never shown to customers. Update the details to resubmit it for review.",
   },
