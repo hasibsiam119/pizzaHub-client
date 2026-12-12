@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -67,6 +67,24 @@ export default function SignUpPage() {
   const [previewUrl, setPreviewUrl] = useState("")
   const [isUploading, setIsUploading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+
+  // If the visitor already has a session (for example after returning from
+  // Google OAuth), send them to the dashboard for their role.
+  useEffect(() => {
+    let isActive = true
+
+    authClient.getSession().then(({ data }) => {
+      if (!isActive || !data?.user) return
+
+      const userRole = (data.user as { role?: string }).role
+      if (userRole) router.replace(getDashboardPath())
+    })
+
+    return () => {
+      isActive = false
+    }
+  }, [router])
 
   const clearError = (field: keyof FieldErrors) => {
     setErrors((current) => ({ ...current, [field]: undefined }))
@@ -198,6 +216,27 @@ export default function SignUpPage() {
       toast.error("Something went wrong. Please try again.")
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  const handleGoogleSignUp = async () => {
+    setIsGoogleLoading(true)
+
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/sign-up",
+      })
+
+      if (error) {
+        toast.error(
+          error.message || "Google sign-up is not available right now."
+        )
+      }
+    } catch {
+      toast.error("Google sign-up is not available right now.")
+    } finally {
+      setIsGoogleLoading(false)
     }
   }
 
@@ -450,7 +489,7 @@ export default function SignUpPage() {
 
             <Button
               type="submit"
-              disabled={isSubmitting || isUploading}
+              disabled={isSubmitting || isUploading || isGoogleLoading}
               className="h-11 w-full rounded-lg bg-[#e8452c] font-semibold text-white shadow-sm shadow-orange-900/20 hover:bg-[#d13a23]"
             >
               {isSubmitting ? (
@@ -463,6 +502,51 @@ export default function SignUpPage() {
               )}
             </Button>
           </form>
+
+          <div className="my-5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-xs text-muted-foreground">
+              or continue with
+            </span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleGoogleSignUp}
+            disabled={isSubmitting || isUploading || isGoogleLoading}
+            className="h-11 w-full rounded-lg bg-white font-medium dark:bg-transparent"
+          >
+            {isGoogleLoading ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
+                <path
+                  fill="#4285F4"
+                  d="M21.6 12.23c0-.68-.06-1.34-.18-1.97H12v3.73h5.38a4.6 4.6 0 0 1-2 3.02v2.5h3.24c1.9-1.75 2.98-4.33 2.98-7.28Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 22c2.7 0 4.96-.9 6.61-2.43l-3.23-2.5c-.9.6-2.04.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.07v2.58A10 10 0 0 0 12 22Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M6.41 13.9a6 6 0 0 1 0-3.8V7.52H3.07a10 10 0 0 0 0 8.96l3.34-2.58Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 5.96c1.47 0 2.79.5 3.83 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.52l3.34 2.58C7.2 7.72 9.4 5.96 12 5.96Z"
+                />
+              </svg>
+            )}
+            Continue with Google
+          </Button>
+
+          <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">
+            Signing up with Google creates a <strong>Customer</strong> account.
+            To sell on PizzaHub, use the email form above and choose Vendor.
+          </p>
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
             Already have an account?{" "}
