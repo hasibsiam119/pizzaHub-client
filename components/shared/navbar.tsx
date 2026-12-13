@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -18,6 +19,7 @@ import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { getDashboardPath } from "@/lib/dashboard-path"
+import { getTokenFromClient } from "@/lib/getTokenFromClient"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
@@ -53,7 +55,53 @@ const Navbar = () => {
   const { data: session, isPending } = authClient.useSession()
 
   const user = session?.user ?? null
+  const email = user?.email ?? ""
   const dashboardPath = getDashboardPath()
+
+  const [pendingOrders, setPendingOrders] = useState({
+    email: "",
+    count: 0,
+  })
+
+  const pendingCount = pendingOrders.email === email ? pendingOrders.count : 0
+
+  useEffect(() => {
+    if (!email) return
+
+    let cancelled = false
+
+    const loadPendingOrders = async () => {
+      try {
+        const token = await getTokenFromClient()
+
+        if (!token) return
+
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/orders/overview`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          }
+        )
+
+        if (!response.ok) return
+
+        const data = await response.json()
+
+        if (!cancelled) {
+          setPendingOrders({ email, count: Number(data.pending) || 0 })
+        }
+      } catch {
+        // Keep the badge hidden if the request fails.
+      }
+    }
+
+    void loadPendingOrders()
+
+    return () => {
+      cancelled = true
+    }
+  }, [email, pathname])
 
   // Dashboard is only part of the navigation for signed-in users.
   const links = user
@@ -136,14 +184,26 @@ const Navbar = () => {
         <div className="flex items-center gap-1 justify-self-end sm:gap-2">
           <Link
             href="/dashboard/my-orders"
-            aria-label="View cart"
+            aria-label={
+              pendingCount > 0
+                ? `View cart, ${pendingCount} pending ${
+                    pendingCount === 1 ? "order" : "orders"
+                  }`
+                : "View cart"
+            }
             className={buttonVariants({
               variant: "ghost",
               size: "icon-lg",
-              className: "rounded-full text-foreground hover:bg-[#e8452c]/10",
+              className:
+                "relative rounded-full text-foreground hover:bg-[#e8452c]/10",
             })}
           >
             <ShoppingCart className="size-5" />
+            {pendingCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e8452c] px-1.5 text-[11px] font-semibold text-white ring-2 ring-[#fff8f0] dark:ring-[#191210]">
+                {pendingCount > 99 ? "99+" : pendingCount}
+              </span>
+            )}
           </Link>
 
           <Button
@@ -209,7 +269,7 @@ const Navbar = () => {
                   <LayoutDashboard />
                   Dashboard
                 </DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/profile" />}>
+                <DropdownMenuItem render={<Link href="/dashboard/profile" />}>
                   <Settings />
                   Profile Settings
                 </DropdownMenuItem>

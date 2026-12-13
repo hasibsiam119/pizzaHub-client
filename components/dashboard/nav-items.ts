@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   PlusCircle,
   ShoppingBag,
+  UserRound,
   Users,
   UtensilsCrossed,
   Wallet,
@@ -51,6 +52,12 @@ export const navItems: Record<Role, NavItem[]> = {
       href: "/dashboard/subscription",
       icon: CreditCard,
     },
+    {
+      id: "profile",
+      label: "Profile Settings",
+      href: "/dashboard/profile",
+      icon: UserRound,
+    },
   ],
   customer: [
     {
@@ -64,6 +71,12 @@ export const navItems: Record<Role, NavItem[]> = {
       label: "My Orders",
       href: "/dashboard/my-orders",
       icon: ShoppingBag,
+    },
+    {
+      id: "profile",
+      label: "Profile Settings",
+      href: "/dashboard/profile",
+      icon: UserRound,
     },
   ],
   admin: [
@@ -90,6 +103,12 @@ export const navItems: Record<Role, NavItem[]> = {
       label: "Transactions",
       href: "/dashboard/transactions",
       icon: Wallet,
+    },
+    {
+      id: "profile",
+      label: "Profile Settings",
+      href: "/dashboard/profile",
+      icon: UserRound,
     },
   ],
 }

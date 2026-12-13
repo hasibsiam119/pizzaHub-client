@@ -118,6 +118,7 @@ const actionDescriptions: Record<string, string> = {
   "/dashboard/manage-menu-items":
     "Keep an eye on the pizzas listed on PizzaHub.",
   "/dashboard/transactions": "Follow platform payments and vendor payouts.",
+  "/dashboard/profile": "Update your name and profile photo.",
 }
 
 export default function DashboardOverviewPage() {
