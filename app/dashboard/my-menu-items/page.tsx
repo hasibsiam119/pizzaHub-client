@@ -21,6 +21,7 @@ import {
   ShieldAlert,
   Trash2,
   UtensilsCrossed,
+  X,
   type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -69,6 +70,7 @@ type MenuItem = {
   description?: string
   price: number
   image: string
+  images?: string[]
   location: string
   status: MenuStatus
   isActive: boolean
@@ -84,6 +86,7 @@ type EditValues = {
   price: number
   location: string
   image: string
+  images: string[]
 }
 
 type FieldName =
@@ -782,6 +785,7 @@ function EditItemSheet({
   onSaved: (itemId: string, values: EditValues) => void
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const extraInputRef = useRef<HTMLInputElement>(null)
 
   const [form, setForm] = useState({
     name: item.name,
@@ -790,9 +794,11 @@ function EditItemSheet({
     price: String(item.price),
     location: item.location,
     image: item.image,
+    images: item.images ?? [],
   })
   const [errors, setErrors] = useState<FieldErrors>({})
   const [isUploading, setIsUploading] = useState(false)
+  const [isUploadingExtra, setIsUploadingExtra] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const nameId = `edit-name-${item._id}`
@@ -804,6 +810,25 @@ function EditItemSheet({
   const setField = (field: FieldName, value: string) => {
     setForm((current) => ({ ...current, [field]: value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
+  }
+
+  const uploadFile = async (file: File) => {
+    const formData = new FormData()
+    formData.append("image", file)
+
+    const response = await fetch("/auth/upload-image", {
+      method: "POST",
+      body: formData,
+    })
+    const data = await readJson(response)
+
+    if (!response.ok || typeof data?.url !== "string") {
+      throw new Error(
+        getMessage(data, "Image upload failed. Please try again.")
+      )
+    }
+
+    return data.url
   }
 
   const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -825,22 +850,8 @@ function EditItemSheet({
     setIsUploading(true)
 
     try {
-      const formData = new FormData()
-      formData.append("image", file)
-
-      const response = await fetch("/auth/upload-image", {
-        method: "POST",
-        body: formData,
-      })
-      const data = await readJson(response)
-
-      if (!response.ok || typeof data?.url !== "string") {
-        throw new Error(
-          getMessage(data, "Image upload failed. Please try again.")
-        )
-      }
-
-      setField("image", data.url)
+      const url = await uploadFile(file)
+      setField("image", url)
       toast.success("Image uploaded.")
     } catch (uploadError) {
       toast.error(
@@ -851,6 +862,61 @@ function EditItemSheet({
     } finally {
       setIsUploading(false)
     }
+  }
+
+  const handleExtraImageChange = async (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+
+    if (!file) return
+
+    if (form.images.length >= 3) {
+      toast.error("You can add up to 3 extra images.")
+      return
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      toast.error("Please choose a JPG, PNG or WebP image.")
+      return
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast.error("Image must be 5 MB or smaller.")
+      return
+    }
+
+    setIsUploadingExtra(true)
+
+    try {
+      const url = await uploadFile(file)
+      setForm((current) => ({
+        ...current,
+        images:
+          current.images.length >= 3
+            ? current.images
+            : [...current.images, url],
+      }))
+      toast.success("Extra image uploaded.")
+    } catch (uploadError) {
+      toast.error(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Image upload failed. Please try again."
+      )
+    } finally {
+      setIsUploadingExtra(false)
+    }
+  }
+
+  const removeExtraImage = (url: string) => {
+    if (isUploadingExtra || isSubmitting) return
+
+    setForm((current) => ({
+      ...current,
+      images: current.images.filter((image) => image !== url),
+    }))
   }
 
   const validate = () => {
@@ -890,7 +956,7 @@ function EditItemSheet({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (isUploading || isSubmitting) return
+    if (isUploading || isUploadingExtra || isSubmitting) return
 
     if (!validate()) {
       toast.error("Please fix the highlighted fields before saving.")
@@ -904,9 +970,10 @@ function EditItemSheet({
       price: Number(form.price),
       location: form.location,
       image: form.image,
+      images: form.images,
     }
 
-    const changes: Record<string, string | number> = {}
+    const changes: Record<string, string | number | string[]> = {}
 
     if (values.name !== item.name) changes.name = values.name
     if (values.category !== item.category) changes.category = values.category
@@ -916,6 +983,11 @@ function EditItemSheet({
     if (values.price !== item.price) changes.price = values.price
     if (values.location !== item.location) changes.location = values.location
     if (values.image !== item.image) changes.image = values.image
+    if (
+      JSON.stringify(values.images) !== JSON.stringify(item.images ?? [])
+    ) {
+      changes.images = values.images
+    }
 
     if (Object.keys(changes).length === 0) {
       toast.info("No changes to save.")
@@ -1174,6 +1246,73 @@ function EditItemSheet({
               )}
             </div>
 
+            <div className="grid gap-2">
+              <Label>Extra images (optional)</Label>
+              <input
+                ref={extraInputRef}
+                type="file"
+                accept={ALLOWED_IMAGE_TYPES.join(",")}
+                onChange={handleExtraImageChange}
+                disabled={
+                  isUploading ||
+                  isUploadingExtra ||
+                  isSubmitting ||
+                  form.images.length >= 3
+                }
+                className="sr-only"
+              />
+
+              <div className="grid grid-cols-3 gap-2">
+                {form.images.map((url, index) => (
+                  <div
+                    key={`${url}-${index}`}
+                    className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-muted"
+                  >
+                    <Image
+                      src={url}
+                      alt="Extra menu item image"
+                      fill
+                      unoptimized
+                      sizes="140px"
+                      className="object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeExtraImage(url)}
+                      disabled={isUploadingExtra || isSubmitting}
+                      aria-label="Remove extra image"
+                      className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 disabled:opacity-60"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                ))}
+
+                {form.images.length < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => extraInputRef.current?.click()}
+                    disabled={isUploading || isUploadingExtra || isSubmitting}
+                    className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-muted/40 p-1 text-center text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60"
+                  >
+                    {isUploadingExtra ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <ImagePlus className="size-4" />
+                    )}
+                    <span className="text-[11px] font-medium">
+                      {isUploadingExtra ? "Uploading…" : "Add image"}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                {form.images.length}/3 extra photos. JPG, PNG or WebP. Maximum
+                5 MB each.
+              </p>
+            </div>
+
             <div className="grid gap-1.5">
               <Label htmlFor={descriptionId}>
                 Description
@@ -1214,7 +1353,7 @@ function EditItemSheet({
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || isUploading}
+              disabled={isSubmitting || isUploading || isUploadingExtra}
               className="bg-[#e8452c] font-semibold text-white hover:bg-[#d13a23]"
             >
               {isSubmitting ? (

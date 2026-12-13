@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ImagePlus, Loader2 } from "lucide-react"
+import { ImagePlus, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
@@ -40,6 +40,7 @@ type FieldErrors = {
 export default function AddMenuItemPage() {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const extraInputRef = useRef<HTMLInputElement>(null)
   const previewUrlRef = useRef("")
 
   const [name, setName] = useState("")
@@ -52,6 +53,9 @@ export default function AddMenuItemPage() {
   const [previewUrl, setPreviewUrl] = useState("")
   const [uploadProgress, setUploadProgress] = useState(0)
   const [isUploading, setIsUploading] = useState(false)
+
+  const [extraImages, setExtraImages] = useState<string[]>([])
+  const [isUploadingExtra, setIsUploadingExtra] = useState(false)
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -84,59 +88,89 @@ export default function AddMenuItemPage() {
     if (fileInputRef.current) fileInputRef.current.value = ""
   }
 
-  const uploadImage = (file: File) => {
+  const uploadFile = (file: File, onProgress?: (percent: number) => void) => {
+    return new Promise<string>((resolve, reject) => {
+      const formData = new FormData()
+      formData.append("image", file)
+
+      const request = new XMLHttpRequest()
+      request.open("POST", "/auth/upload-image")
+
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable && onProgress) {
+          onProgress(Math.round((event.loaded / event.total) * 100))
+        }
+      }
+
+      request.onload = () => {
+        let data: { url?: string; error?: string } = {}
+
+        try {
+          data = JSON.parse(request.responseText) as {
+            url?: string
+            error?: string
+          }
+        } catch {
+          // Ignore invalid JSON and show the friendly error below.
+        }
+
+        if (request.status < 200 || request.status >= 300 || !data.url) {
+          reject(new Error(data.error || "Image upload failed."))
+          return
+        }
+
+        resolve(data.url)
+      }
+
+      request.onerror = () =>
+        reject(
+          new Error(
+            "Image upload failed. Please check your connection and try again."
+          )
+        )
+
+      request.send(formData)
+    })
+  }
+
+  const uploadImage = async (file: File) => {
     setIsUploading(true)
     setUploadProgress(0)
     setImageUrl("")
     clearError("image")
 
-    const formData = new FormData()
-    formData.append("image", file)
-
-    const request = new XMLHttpRequest()
-    request.open("POST", "/auth/upload-image")
-
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        setUploadProgress(Math.round((event.loaded / event.total) * 100))
-      }
-    }
-
-    const handleFailure = (message: string) => {
+    try {
+      const url = await uploadFile(file, setUploadProgress)
+      setImageUrl(url)
+      setUploadProgress(100)
+      toast.success("Image uploaded.")
+    } catch (error) {
       setPreview("")
       setUploadProgress(0)
-      setIsUploading(false)
-      toast.error(message)
-    }
-
-    request.onload = () => {
-      try {
-        const data = JSON.parse(request.responseText) as {
-          url?: string
-          error?: string
-        }
-
-        if (request.status < 200 || request.status >= 300 || !data.url) {
-          throw new Error(data.error || "Image upload failed.")
-        }
-
-        setImageUrl(data.url)
-        setUploadProgress(100)
-        setIsUploading(false)
-        toast.success("Image uploaded.")
-      } catch (error) {
-        handleFailure(
-          error instanceof Error ? error.message : "Image upload failed."
-        )
-      }
-    }
-
-    request.onerror = () =>
-      handleFailure(
-        "Image upload failed. Please check your connection and try again."
+      toast.error(
+        error instanceof Error ? error.message : "Image upload failed."
       )
+    } finally {
+      setIsUploading(false)
+    }
+  }
 
-    request.send(formData)
+  const uploadExtraImage = async (file: File) => {
+    setIsUploadingExtra(true)
+
+    try {
+      const url = await uploadFile(file)
+      setExtraImages((current) =>
+        current.length >= 3 ? current : [...current, url]
+      )
+      toast.success("Extra image uploaded.")
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Image upload failed."
+      )
+    } finally {
+      setIsUploadingExtra(false)
+    }
   }
 
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -157,6 +191,36 @@ export default function AddMenuItemPage() {
 
     setPreview(URL.createObjectURL(file))
     uploadImage(file)
+  }
+
+  const handleExtraImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+
+    if (!file) return
+
+    if (extraImages.length >= 3) {
+      toast.error("You can add up to 3 extra images.")
+      return
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      toast.error("Please choose a JPG, PNG or WebP image.")
+      return
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      toast.error("Image must be 5 MB or smaller.")
+      return
+    }
+
+    void uploadExtraImage(file)
+  }
+
+  const removeExtraImage = (url: string) => {
+    if (isUploadingExtra) return
+
+    setExtraImages((current) => current.filter((image) => image !== url))
   }
 
   const validate = () => {
@@ -204,6 +268,7 @@ export default function AddMenuItemPage() {
     setImageUrl("")
     setUploadProgress(0)
     setPreview("")
+    setExtraImages([])
 
     setErrors({})
     setPlanError("")
@@ -214,7 +279,7 @@ export default function AddMenuItemPage() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (isUploading || isSubmitting) return
+    if (isUploading || isUploadingExtra || isSubmitting) return
 
     if (!validate()) {
       toast.error("Please fix the highlighted fields before saving.")
@@ -245,6 +310,7 @@ export default function AddMenuItemPage() {
           price: Number(price),
           location,
           image: imageUrl,
+          images: extraImages,
         }),
       })
 
@@ -553,6 +619,75 @@ export default function AddMenuItemPage() {
             </div>
 
             <div className="grid gap-2">
+              <Label>Extra images (optional)</Label>
+              <input
+                ref={extraInputRef}
+                type="file"
+                accept={ALLOWED_IMAGE_TYPES.join(",")}
+                onChange={handleExtraImageChange}
+                disabled={
+                  isUploading ||
+                  isUploadingExtra ||
+                  isSubmitting ||
+                  extraImages.length >= 3
+                }
+                className="sr-only"
+              />
+
+              <div className="grid grid-cols-3 gap-3">
+                {extraImages.map((url, index) => (
+                  <div
+                    key={`${url}-${index}`}
+                    className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-muted"
+                  >
+                    <Image
+                      src={url}
+                      alt="Extra menu item image"
+                      fill
+                      unoptimized
+                      sizes="180px"
+                      className="object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeExtraImage(url)}
+                      disabled={isUploadingExtra || isSubmitting}
+                      aria-label="Remove extra image"
+                      className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 disabled:opacity-60"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                ))}
+
+                {extraImages.length < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => extraInputRef.current?.click()}
+                    disabled={isUploading || isUploadingExtra || isSubmitting}
+                    className="flex aspect-[4/3] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border bg-muted/40 p-2 text-center text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60"
+                  >
+                    {isUploadingExtra ? (
+                      <Loader2 className="size-5 animate-spin" />
+                    ) : (
+                      <ImagePlus className="size-5" />
+                    )}
+                    <span className="text-xs font-medium">
+                      {isUploadingExtra ? "Uploading…" : "Add image"}
+                    </span>
+                    <span className="text-[11px]">
+                      {extraImages.length}/3
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                Up to 3 extra photos. JPG, PNG or WebP. Maximum 5 MB each.
+              </p>
+            </div>
+
+            <div className="grid gap-2">
               <Label htmlFor="item-description">
                 Description
                 <span className="text-destructive">*</span>
@@ -590,7 +725,7 @@ export default function AddMenuItemPage() {
               </p>
               <Button
                 type="submit"
-                disabled={isUploading || isSubmitting}
+                disabled={isUploading || isUploadingExtra || isSubmitting}
                 className="rounded-full bg-[#e8452c] px-6 font-semibold text-white hover:bg-[#d13a23]"
               >
                 {isSubmitting ? (
@@ -598,7 +733,7 @@ export default function AddMenuItemPage() {
                     <Loader2 className="size-4 animate-spin" />
                     Saving…
                   </>
-                ) : isUploading ? (
+                ) : isUploading || isUploadingExtra ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
                     Uploading image…

@@ -47,13 +47,15 @@ export default function ItemDetails({ item }: ItemDetailsProps) {
   const { data: session, isPending } = authClient.useSession()
   const role = (session?.user as { role?: string } | null)?.role
 
-  // The API currently returns one `image`, but also accept an `images` array
-  // so the gallery works as soon as vendors can upload multiple photos.
-  const images = item.images?.length
-    ? item.images
-    : item.image
-      ? [item.image]
-      : []
+  // Cover image first, then any extra images, without duplicates.
+  // Old items without an `images` field still work.
+  const images = [
+    ...new Set(
+      [item.image, ...(item.images ?? [])].filter(
+        (url): url is string => Boolean(url)
+      )
+    ),
+  ]
 
   const [activeImage, setActiveImage] = useState(images[0] ?? "")
   const [orderOpen, setOrderOpen] = useState(false)
