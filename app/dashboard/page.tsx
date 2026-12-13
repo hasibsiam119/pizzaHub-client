@@ -1,13 +1,101 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, ClipboardList, Pizza } from "lucide-react"
+import {
+  ArrowRight,
+  CircleCheck,
+  CircleX,
+  ClipboardCheck,
+  Clock,
+  Crown,
+  ShoppingBag,
+  Store,
+  TriangleAlert,
+  UserRound,
+  Users,
+  UtensilsCrossed,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react"
 
-import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { getRole, navItems, type Role } from "@/components/dashboard/nav-items"
+import { getUserFromClient } from "@/lib/getUserFromClient"
+import { getTokenFromClient } from "@/lib/getTokenFromClient"
+import OverviewBarChart from "@/components/OverviewBarChart"
+import StatCard from "@/components/StatCard"
 import { cn } from "@/lib/utils"
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL
+
+type StatConfig = {
+  endpoint: string
+  cards: { key: string; title: string; icon: LucideIcon }[]
+}
+
+const statConfig: Record<Role, StatConfig> = {
+  admin: {
+    endpoint: "/admin/overview",
+    cards: [
+      { key: "totalUsers", title: "Total Users", icon: Users },
+      { key: "totalVendors", title: "Total Vendors", icon: Store },
+      { key: "totalCustomers", title: "Total Customers", icon: UserRound },
+      { key: "totalMenuItems", title: "Total Menu Items", icon: UtensilsCrossed },
+      { key: "pendingMenuItems", title: "Pending Menu Items", icon: Clock },
+      { key: "totalTransactions", title: "Total Transactions", icon: Wallet },
+    ],
+  },
+  customer: {
+    endpoint: "/orders/overview",
+    cards: [
+      { key: "total", title: "Total Orders", icon: ShoppingBag },
+      { key: "pending", title: "Pending Orders", icon: Clock },
+      { key: "accepted", title: "Accepted Orders", icon: CircleCheck },
+      { key: "rejected", title: "Rejected Orders", icon: CircleX },
+    ],
+  },
+  vendor: {
+    endpoint: "/vendor/overview",
+    cards: [
+      { key: "totalMenuItems", title: "Total Menu Items", icon: UtensilsCrossed },
+      { key: "activeMenuItems", title: "Active Menu Items", icon: CircleCheck },
+      { key: "pendingOrders", title: "Pending Orders", icon: Clock },
+      { key: "acceptedOrders", title: "Accepted Orders", icon: ClipboardCheck },
+      { key: "plan", title: "Current Plan", icon: Crown },
+    ],
+  },
+}
+
+const chartConfig: Record<
+  Role,
+  { title: string; keys: { key: string; label: string }[] }
+> = {
+  admin: {
+    title: "Customers and vendors",
+    keys: [
+      { key: "totalCustomers", label: "Customers" },
+      { key: "totalVendors", label: "Vendors" },
+    ],
+  },
+  customer: {
+    title: "My orders by status",
+    keys: [
+      { key: "pending", label: "Pending" },
+      { key: "accepted", label: "Accepted" },
+      { key: "rejected", label: "Rejected" },
+    ],
+  },
+  vendor: {
+    title: "Orders by status",
+    keys: [
+      { key: "pendingOrders", label: "Pending" },
+      { key: "acceptedOrders", label: "Accepted" },
+    ],
+  },
+}
 
 const overviewCopy: Record<Role, string> = {
   vendor:
@@ -16,12 +104,6 @@ const overviewCopy: Record<Role, string> = {
     "Track your orders and discover your next favorite slice from PizzaHub.",
   admin:
     "Oversee users, menu listings and platform transactions from one place.",
-}
-
-const activityCopy: Record<Role, string> = {
-  vendor: "New orders and menu updates will appear here.",
-  customer: "Your latest orders will appear here after your first checkout.",
-  admin: "New users, menu submissions and transactions will appear here.",
 }
 
 const actionDescriptions: Record<string, string> = {
@@ -39,14 +121,82 @@ const actionDescriptions: Record<string, string> = {
 }
 
 export default function DashboardOverviewPage() {
-  const { data: session } = authClient.useSession()
-  const user = session?.user
+  const { user, isPending } = getUserFromClient()
+
+  const [stats, setStats] = useState<Record<string, number | string>>({})
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  const role = getRole((user as { role?: string } | null)?.role)
+  const email = user?.email
+
+  useEffect(() => {
+    // Wait until the session has finished loading.
+    if (isPending || !email) return
+
+    let cancelled = false
+
+    const loadStats = async () => {
+      setLoading(true)
+      setError("")
+
+      try {
+        const token = await getTokenFromClient()
+
+        if (!token) {
+          throw new Error("Please sign in again to view your dashboard.")
+        }
+
+        const res = await fetch(`${API_URL}${statConfig[role].endpoint}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        })
+
+        if (!res.ok) {
+          throw new Error("We could not load your dashboard numbers.")
+        }
+
+        const data = (await res.json()) as Record<string, number | string>
+
+        if (cancelled) return
+
+        setStats(data ?? {})
+      } catch (loadError) {
+        if (cancelled) return
+
+        setStats({})
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Something went wrong. Please try again."
+        )
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    void loadStats()
+
+    return () => {
+      cancelled = true
+    }
+  }, [email, isPending, role])
+
+  if (isPending) {
+    return <OverviewSkeleton />
+  }
 
   if (!user) return null
 
-  const role = getRole((user as { role?: string } | null)?.role)
   const firstName = user.name.trim().split(" ")[0]
   const actions = navItems[role].filter((item) => item.href !== "/dashboard")
+  const cards = statConfig[role].cards
+  const chart = chartConfig[role]
+  const chartData = chart.keys.map((item) => ({
+    label: item.label,
+    value: Number(stats[item.key] ?? 0),
+  }))
+  const isPremiumPlan = role === "vendor" && stats.plan === "Premium"
 
   return (
     <div className="space-y-6">
@@ -64,6 +214,35 @@ export default function DashboardOverviewPage() {
           </p>
         </CardContent>
       </Card>
+
+      {loading ? (
+        <StatsSkeleton />
+      ) : error ? (
+        <Card className="rounded-2xl bg-white py-0 shadow-sm ring-1 ring-black/5 dark:bg-[#211a16] dark:ring-white/10">
+          <CardContent className="flex items-center gap-3 p-5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <TriangleAlert className="size-5" />
+            </span>
+            <p className="text-sm text-muted-foreground">{error}</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {cards.map((card) => (
+              <StatCard
+                key={card.key}
+                icon={card.icon}
+                title={card.title}
+                value={stats[card.key] ?? "—"}
+                premium={isPremiumPlan && card.key === "plan"}
+              />
+            ))}
+          </div>
+
+          <OverviewBarChart title={chart.title} data={chartData} />
+        </>
+      )}
 
       <div
         className={cn(
@@ -101,30 +280,42 @@ export default function DashboardOverviewPage() {
           )
         })}
       </div>
+    </div>
+  )
+}
 
-      <Card className="rounded-2xl bg-white py-0 shadow-sm ring-1 ring-black/5 dark:bg-[#211a16] dark:ring-white/10">
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h3 className="text-base font-semibold">Recent activity</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                A quick look at what is happening.
-              </p>
+function StatsSkeleton() {
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: 6 }).map((_, index) => (
+        <Card
+          key={index}
+          className="rounded-2xl bg-white py-0 shadow-sm ring-1 ring-black/5 dark:bg-[#211a16] dark:ring-white/10"
+        >
+          <CardContent className="flex items-start justify-between gap-4 p-5">
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-8 w-16" />
             </div>
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#fdf7ee] text-[#e8452c] dark:bg-[#14100e] dark:text-orange-400">
-              <ClipboardList className="size-5" />
-            </span>
-          </div>
+            <Skeleton className="size-11 shrink-0 rounded-xl" />
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  )
+}
 
-          <div className="mt-5 flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-8 text-center">
-            <Pizza className="size-6 text-muted-foreground" />
-            <p className="mt-3 text-sm font-medium">Nothing to show yet</p>
-            <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
-              {activityCopy[role]}
-            </p>
-          </div>
+function OverviewSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Card className="rounded-2xl bg-white py-0 shadow-sm ring-1 ring-black/5 dark:bg-[#211a16] dark:ring-white/10">
+        <CardContent className="p-6 sm:p-8">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="mt-3 h-8 w-64 max-w-full" />
+          <Skeleton className="mt-3 h-4 w-full max-w-xl" />
         </CardContent>
       </Card>
+      <StatsSkeleton />
     </div>
   )
 }
