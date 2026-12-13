@@ -27,11 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getUserFromClient } from "@/lib/getUserFromClient"
 import { pizzaCategories } from "@/lib/categories"
-import { Toast } from "@base-ui/react"
-import { toast } from "sonner"
-import { getTokenFromClient } from "@/lib/getTokenFromClient"
 
 type MenuItem = {
   _id: string
@@ -91,7 +87,6 @@ const BrowseMenuContent = () => {
         if (category) params.append("category", category)
         if (location) params.append("location", location)
         if (sort !== "default") params.append("sort", sort)
-        const token = getTokenFromClient()
         const res = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/menu?${params}`
         )
@@ -313,9 +308,6 @@ const BrowseMenuContent = () => {
 }
 
 function MenuCard({ menu }: { menu: MenuItem }) {
-  const user = getUserFromClient().user
-  const role = (user as { role?: string } | null)?.role
-  const isCustomer = role === "customer"
   return (
     <Card className="group h-full gap-0 overflow-hidden rounded-2xl bg-white py-0 shadow-sm ring-1 ring-black/5 transition-shadow duration-300 hover:shadow-lg dark:bg-[#211a16] dark:ring-white/10">
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
@@ -369,13 +361,8 @@ function MenuCard({ menu }: { menu: MenuItem }) {
         <Button
           variant="outline"
           size="lg"
-          nativeButton={!isCustomer}
-          render={isCustomer ? <Link href={`/menu/${menu._id}`} /> : undefined}
-          onClick={
-            isCustomer
-              ? undefined
-              : () => toast.error("Only pizza lovers can order")
-          }
+          nativeButton={false}
+          render={<Link href={`/menu/${menu._id}`} />}
           className="h-10 w-full rounded-full font-medium"
         >
           View Details
