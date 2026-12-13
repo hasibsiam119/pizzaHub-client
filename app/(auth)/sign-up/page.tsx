@@ -61,6 +61,7 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [role, setRole] = useState<"customer" | "vendor">("customer")
+  const [businessName, setBusinessName] = useState("")
   const [errors, setErrors] = useState<FieldErrors>({})
 
   const [imageUrl, setImageUrl] = useState("")
@@ -199,6 +200,9 @@ export default function SignUpPage() {
         email: email.trim(),
         password,
         role,
+        ...(role === "vendor" && businessName.trim()
+          ? { businessName: businessName.trim() }
+          : {}),
         ...(imageUrl ? { image: imageUrl } : {}),
       }
 
@@ -486,6 +490,29 @@ export default function SignUpPage() {
                 <p className="text-xs text-destructive">{errors.role}</p>
               )}
             </fieldset>
+
+            {role === "vendor" && (
+              <div className="space-y-2">
+                <Label htmlFor="businessName">
+                  Restaurant name{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (optional)
+                  </span>
+                </Label>
+                <Input
+                  id="businessName"
+                  value={businessName}
+                  onChange={(event) => setBusinessName(event.target.value)}
+                  placeholder="e.g. Slice & Co. Pizzeria"
+                  disabled={isSubmitting}
+                  className="h-11"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Shown to customers on your menu items. You can change it later
+                  in Profile Settings.
+                </p>
+              </div>
+            )}
 
             <Button
               type="submit"

@@ -22,7 +22,9 @@ import { toast } from "sonner"
 import { authClient } from "@/lib/auth-client"
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
 import { cn } from "@/lib/utils"
+import { getVendorName } from "@/lib/vendor"
 import EmptyPanel from "@/components/dashboard/empty-panel"
+import PremiumBadge from "@/components/shared/premium-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -45,6 +47,9 @@ type Order = {
   itemImage?: string
   price: number
   vendorName: string
+  businessName?: string
+  vendorBusinessName?: string
+  vendorPremium?: boolean
   deliveryDate: string
   deliveryAddress: string
   status: string
@@ -354,9 +359,12 @@ function OrderCard({
               <h2 className="truncate text-base font-semibold">
                 {order.itemName}
               </h2>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                 <Store className="size-3.5 shrink-0 text-[#e8452c] dark:text-orange-400" />
-                <span className="truncate">{order.vendorName}</span>
+                <span className="truncate">
+                  {getVendorName(order, order.vendorName)}
+                </span>
+                {order.vendorPremium && <PremiumBadge />}
               </p>
             </div>
 
@@ -483,9 +491,12 @@ function OrderDetailsDialog({
             <h3 className="truncate text-base font-semibold">
               {order.itemName}
             </h3>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <Store className="size-3.5 shrink-0 text-[#e8452c] dark:text-orange-400" />
-              <span className="truncate">{order.vendorName}</span>
+              <span className="truncate">
+                {getVendorName(order, order.vendorName)}
+              </span>
+              {order.vendorPremium && <PremiumBadge />}
             </p>
           </div>
           <span className="shrink-0 text-lg font-semibold text-[#e8452c] dark:text-orange-400">
@@ -495,7 +506,10 @@ function OrderDetailsDialog({
 
         <dl className="space-y-4 rounded-2xl bg-[#fdf7ee] p-4 ring-1 ring-black/5 dark:bg-[#14100e] dark:ring-white/10">
           <InfoRow icon={Store} label="Vendor">
-            <span className="font-medium">{order.vendorName}</span>
+            <span className="flex flex-wrap items-center gap-2 font-medium">
+              {getVendorName(order, order.vendorName)}
+              {order.vendorPremium && <PremiumBadge />}
+            </span>
           </InfoRow>
 
           <InfoRow icon={CalendarDays} label="Delivery date">

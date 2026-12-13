@@ -27,7 +27,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { getVendorName } from "@/lib/vendor"
 import { pizzaCategories } from "@/lib/categories"
+import PremiumBadge from "@/components/shared/premium-badge"
 
 type MenuItem = {
   _id: string
@@ -37,6 +39,8 @@ type MenuItem = {
   image: string
   location: string
   vendorName: string
+  businessName?: string
+  vendorPremium?: boolean
   description?: string
 }
 
@@ -323,12 +327,15 @@ function MenuCard({ menu }: { menu: MenuItem }) {
 
       <CardContent className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-3">
-          <Badge
-            variant="secondary"
-            className="bg-[#e8452c]/10 text-[#e8452c] dark:bg-[#e8452c]/15 dark:text-orange-400"
-          >
-            {menu.category}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant="secondary"
+              className="bg-[#e8452c]/10 text-[#e8452c] dark:bg-[#e8452c]/15 dark:text-orange-400"
+            >
+              {menu.category}
+            </Badge>
+            {menu.vendorPremium && <PremiumBadge />}
+          </div>
           <span className="text-base font-semibold text-[#e8452c] dark:text-orange-400">
             ৳{menu.price}
           </span>
@@ -352,7 +359,9 @@ function MenuCard({ menu }: { menu: MenuItem }) {
           </p>
           <p className="flex items-center gap-2">
             <Store className="size-4 shrink-0 text-[#e8452c] dark:text-orange-400" />
-            <span className="truncate">{menu.vendorName}</span>
+            <span className="truncate">
+              {getVendorName(menu, menu.vendorName)}
+            </span>
           </p>
         </div>
       </CardContent>

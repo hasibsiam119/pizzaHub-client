@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation"
 import { ImagePlus, Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 
-import { authClient } from "@/lib/auth-client"
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
 import { pizzaCategories } from "@/lib/categories"
 import { Button } from "@/components/ui/button"

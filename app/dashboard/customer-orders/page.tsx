@@ -23,6 +23,7 @@ import { toast } from "sonner"
 import { authClient } from "@/lib/auth-client"
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
 import { cn } from "@/lib/utils"
+import { getVendorName } from "@/lib/vendor"
 import EmptyPanel from "@/components/dashboard/empty-panel"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -38,6 +39,9 @@ type Order = {
   itemImage?: string
   price: number
   vendorName: string
+  businessName?: string
+  vendorBusinessName?: string
+  vendorPremium?: boolean
   userEmail: string
   deliveryDate: string
   deliveryAddress: string
@@ -338,7 +342,9 @@ function OrderCard({
               </h2>
               <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Store className="size-3.5 shrink-0 text-[#e8452c] dark:text-orange-400" />
-                <span className="truncate">{order.vendorName}</span>
+                <span className="truncate">
+                  {getVendorName(order, order.vendorName)}
+                </span>
               </p>
             </div>
 

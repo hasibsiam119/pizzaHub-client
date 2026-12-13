@@ -21,6 +21,7 @@ import { authClient } from "@/lib/auth-client"
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
 import { cn } from "@/lib/utils"
 import EmptyPanel from "@/components/dashboard/empty-panel"
+import PremiumBadge from "@/components/shared/premium-badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -454,14 +455,7 @@ function UserCard({
               >
                 {user.blocked ? "Blocked" : "Active"}
               </Badge>
-              {user.premium && (
-                <Badge
-                  variant="outline"
-                  className="bg-amber-500/10 text-amber-700 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-300"
-                >
-                  Premium
-                </Badge>
-              )}
+              {user.premium && <PremiumBadge />}
             </div>
           </div>
         </div>

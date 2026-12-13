@@ -20,6 +20,7 @@ import { toast } from "sonner"
 import { authClient } from "@/lib/auth-client"
 import { getDashboardPath } from "@/lib/dashboard-path"
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
+import PremiumBadge from "@/components/shared/premium-badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
@@ -254,8 +255,13 @@ const Navbar = () => {
                     <span className="block truncate text-lg font-medium text-foreground">
                       {user.name}
                     </span>
-                    <span className="block truncate text-xs font-bold text-muted-foreground">
-                      {(user as { role?: string }).role}
+                    <span className="mt-1 flex items-center gap-2">
+                      <span className="block truncate text-xs font-bold text-muted-foreground capitalize">
+                        {(user as { role?: string }).role}
+                      </span>
+                      {(user as { premium?: boolean }).premium && (
+                        <PremiumBadge />
+                      )}
                     </span>
                     <span className="block truncate text-xs font-normal text-muted-foreground">
                       {user.email}
@@ -381,7 +387,7 @@ const Navbar = () => {
                     <SheetClose
                       render={
                         <Link
-                          href="/profile"
+                          href="/dashboard/profile"
                           className={cn(
                             buttonVariants({ variant: "ghost", size: "lg" }),
                             "w-full justify-start rounded-full px-3"

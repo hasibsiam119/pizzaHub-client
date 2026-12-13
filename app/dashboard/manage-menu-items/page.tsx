@@ -22,7 +22,9 @@ import { toast } from "sonner"
 import { authClient } from "@/lib/auth-client"
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
 import { cn } from "@/lib/utils"
+import { getVendorName } from "@/lib/vendor"
 import EmptyPanel from "@/components/dashboard/empty-panel"
+import PremiumBadge from "@/components/shared/premium-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -62,6 +64,9 @@ type MenuItem = {
   isActive?: boolean
   vendorId?: string
   vendorName?: string
+  businessName?: string
+  vendorBusinessName?: string
+  vendorPremium?: boolean
   createdAt?: string
   updatedAt?: string
 }
@@ -516,8 +521,9 @@ function MenuItemCard({
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <Store className="size-3.5 text-[#e8452c] dark:text-orange-400" />
-                {item.vendorName || "Unknown vendor"}
+                {getVendorName(item, "Unknown vendor")}
               </span>
+              {item.vendorPremium && <PremiumBadge />}
               <span aria-hidden="true">·</span>
               <span>{item.category}</span>
             </p>
@@ -639,11 +645,12 @@ function MenuItemDetailsDialog({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="truncate text-base font-semibold">{item.name}</h3>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <Store className="size-3.5 text-[#e8452c] dark:text-orange-400" />
               <span className="truncate">
-                {item.vendorName || "Unknown vendor"}
+                {getVendorName(item, "Unknown vendor")}
               </span>
+              {item.vendorPremium && <PremiumBadge />}
             </p>
           </div>
           <span className="shrink-0 text-lg font-semibold text-[#e8452c] dark:text-orange-400">

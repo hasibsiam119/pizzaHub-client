@@ -24,6 +24,12 @@ export const auth = betterAuth({
                 defaultValue: false,
                 input: false, // security: যাতে কেউ API কল করে নিজেকে premium বানাতে না পারে
             },
+            businessName: {
+                type: "string",
+                required: false,
+                defaultValue: "",
+                input: true,
+            },
         },
     },
     socialProviders: {

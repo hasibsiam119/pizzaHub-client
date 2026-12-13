@@ -12,10 +12,12 @@ import {
   Store,
 } from "lucide-react"
 
+import { getVendorName } from "@/lib/vendor"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import PremiumBadge from "@/components/shared/premium-badge"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL
 
@@ -27,6 +29,9 @@ type MenuItem = {
   image: string
   location: string
   vendorName: string
+  businessName?: string
+  vendorBusinessName?: string
+  vendorPremium?: boolean
   description?: string
 }
 
@@ -188,12 +193,15 @@ function FeaturedCard({ item }: { item: MenuItem }) {
 
       <CardContent className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-3">
-          <Badge
-            variant="secondary"
-            className="bg-[#e8452c]/10 text-[#e8452c] dark:bg-[#e8452c]/15 dark:text-orange-400"
-          >
-            {item.category}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant="secondary"
+              className="bg-[#e8452c]/10 text-[#e8452c] dark:bg-[#e8452c]/15 dark:text-orange-400"
+            >
+              {item.category}
+            </Badge>
+            {item.vendorPremium && <PremiumBadge />}
+          </div>
           <span className="text-base font-semibold text-[#e8452c] dark:text-orange-400">
             ৳{item.price}
           </span>
@@ -210,7 +218,9 @@ function FeaturedCard({ item }: { item: MenuItem }) {
           </p>
           <p className="flex items-center gap-2">
             <Store className="size-4 shrink-0 text-[#e8452c] dark:text-orange-400" />
-            <span className="truncate">{item.vendorName}</span>
+            <span className="truncate">
+              {getVendorName(item, item.vendorName)}
+            </span>
           </p>
         </div>
       </CardContent>

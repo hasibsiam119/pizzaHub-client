@@ -22,6 +22,7 @@ type ProfileUser = {
   email: string
   image?: string | null
   role?: string
+  businessName?: string | null
 }
 
 function getInitials(name: string) {
@@ -55,6 +56,7 @@ function ProfileForm({ user }: { user: ProfileUser }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [name, setName] = useState(user.name)
+  const [businessName, setBusinessName] = useState(user.businessName ?? "")
   const [imageUrl, setImageUrl] = useState(user.image ?? "")
   const [previewUrl, setPreviewUrl] = useState("")
   const [isUploading, setIsUploading] = useState(false)
@@ -133,10 +135,15 @@ function ProfileForm({ user }: { user: ProfileUser }) {
     setIsSaving(true)
 
     try {
-      const { error } = await authClient.updateUser({
+      // A variable lets Better Auth receive the custom "businessName" field
+      // without duplicating its types on the client.
+      const payload = {
         name: name.trim(),
         image: imageUrl || null,
-      })
+        ...(role === "vendor" ? { businessName: businessName.trim() } : {}),
+      }
+
+      const { error } = await authClient.updateUser(payload)
 
       if (error) {
         toast.error(error.message || "Could not update your profile.")
@@ -155,8 +162,9 @@ function ProfileForm({ user }: { user: ProfileUser }) {
   return (
     <div className="space-y-5">
       <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        Update the name and photo shown across PizzaHub. Your email and role are
-        managed by the platform and cannot be changed here.
+        Update the name, photo and restaurant details shown across PizzaHub. Your
+        email, role and plan are managed by the platform and cannot be changed
+        here.
       </p>
 
       <Card className="rounded-2xl bg-white py-0 shadow-sm ring-1 ring-black/5 dark:bg-[#211a16] dark:ring-white/10">
@@ -227,6 +235,23 @@ function ProfileForm({ user }: { user: ProfileUser }) {
                 </p>
               </div>
             </div>
+
+            {role === "vendor" && (
+              <div className="grid gap-2">
+                <Label htmlFor="profile-business-name">Restaurant name</Label>
+                <Input
+                  id="profile-business-name"
+                  value={businessName}
+                  onChange={(event) => setBusinessName(event.target.value)}
+                  placeholder="e.g. Slice & Co. Pizzeria"
+                  disabled={isSaving}
+                  className="h-10"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Shown to customers on your menu items and order details.
+                </p>
+              </div>
+            )}
 
             <div className="grid gap-2">
               <Label>Profile photo</Label>

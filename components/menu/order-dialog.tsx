@@ -19,6 +19,8 @@ import { toast } from "sonner"
 
 import { getTokenFromClient } from "@/lib/getTokenFromClient"
 import { cn } from "@/lib/utils"
+import { getVendorName } from "@/lib/vendor"
+import PremiumBadge from "@/components/shared/premium-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -44,6 +46,9 @@ type OrderItem = {
   images?: string[]
   location: string
   vendorName: string
+  businessName?: string
+  vendorBusinessName?: string
+  vendorPremium?: boolean
 }
 
 type OrderRecord = {
@@ -52,6 +57,9 @@ type OrderRecord = {
   itemImage?: string
   price: number
   vendorName: string
+  businessName?: string
+  vendorBusinessName?: string
+  vendorPremium?: boolean
   deliveryDate: string
   deliveryAddress: string
   status: string
@@ -173,6 +181,7 @@ export default function OrderDialog({
 
   const [deliveryDate, setDeliveryDate] = useState("")
   const [deliveryAddress, setDeliveryAddress] = useState("")
+  const [message, setMessage] = useState("")
   const [errors, setErrors] = useState<FormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState("")
@@ -231,14 +240,18 @@ export default function OrderDialog({
           menuId: item._id,
           deliveryDate: toDeliveryTimestamp(deliveryDate),
           deliveryAddress: deliveryAddress.trim(),
+          message: message.trim(),
         }),
       })
       const data = await readJson(response)
 
       if (!response.ok) {
-        setSubmitError(
-          getMessage(data, "We could not place your order. Please try again.")
+        const errorMessage = getMessage(
+          data,
+          "We could not place your order. Please try again."
         )
+        setSubmitError(errorMessage)
+        toast.error(errorMessage)
         return
       }
 
@@ -372,6 +385,23 @@ export default function OrderDialog({
                 )}
               </div>
 
+              <div className="grid gap-1.5">
+                <Label htmlFor="order-message">
+                  Message{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (optional)
+                  </span>
+                </Label>
+                <Textarea
+                  id="order-message"
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  placeholder="Anything the vendor should know? Allergies, extra instructions, landmark..."
+                  disabled={isSubmitting}
+                  className="min-h-20"
+                />
+              </div>
+
               <div className="rounded-xl bg-[#fdf7ee] p-4 text-sm ring-1 ring-black/5 dark:bg-[#14100e] dark:ring-white/10">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-muted-foreground">Item total</span>
@@ -456,7 +486,9 @@ function OrderItemSummary({ item, image }: { item: OrderItem; image: string }) {
         <p className="truncate text-sm font-semibold">{item.name}</p>
         <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
           <Store className="size-3.5 shrink-0 text-[#e8452c] dark:text-orange-400" />
-          <span className="truncate">{item.vendorName}</span>
+          <span className="truncate">
+            {getVendorName(item, item.vendorName)}
+          </span>
         </p>
         <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
           <MapPin className="size-3.5 shrink-0 text-[#e8452c] dark:text-orange-400" />
@@ -501,7 +533,10 @@ function OrderReceipt({
 
       <dl className="space-y-4 rounded-2xl bg-[#fdf7ee] p-4 ring-1 ring-black/5 dark:bg-[#14100e] dark:ring-white/10">
         <InfoRow icon={Store} label="Vendor">
-          <span className="font-medium">{order.vendorName}</span>
+          <span className="flex flex-wrap items-center gap-2 font-medium">
+            {getVendorName(order, order.vendorName)}
+            {order.vendorPremium && <PremiumBadge />}
+          </span>
           <span className="mt-0.5 block text-xs text-muted-foreground">
             {item.location}
           </span>

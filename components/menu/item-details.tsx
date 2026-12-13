@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "framer-motion"
 import {
   ArrowLeft,
-  Crown,
   MapPin,
   Pizza,
   ShoppingBag,
@@ -17,7 +16,9 @@ import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import { getVendorName } from "@/lib/vendor"
 import OrderDialog from "@/components/menu/order-dialog"
+import PremiumBadge from "@/components/shared/premium-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -32,6 +33,8 @@ export type MenuItem = {
   location: string
   vendorId?: string
   vendorName: string
+  businessName?: string
+  vendorBusinessName?: string
   vendorPremium?: boolean
   status?: string
   isActive?: boolean
@@ -219,16 +222,10 @@ export default function ItemDetails({ item }: ItemDetailsProps) {
                       </p>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold">{item.vendorName}</p>
-                      {item.vendorPremium && (
-                        <Badge
-                          variant="secondary"
-                          className="bg-amber-500/10 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300"
-                        >
-                          <Crown className="size-3" />
-                          Pro
-                        </Badge>
-                      )}
+                      <p className="text-sm font-semibold">
+                        {getVendorName(item, item.vendorName)}
+                      </p>
+                      {item.vendorPremium && <PremiumBadge />}
                     </div>
                   </div>
 
