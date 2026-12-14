@@ -4,12 +4,12 @@ PizzaHub is a pizza marketplace where customers order pizzas, vendors manage the
 
 ## Live Website
 
-[<LIVE_URL>](https://pizza-hub-by-hasib.vercel.app/)
+[LIVE_URL](https://pizza-hub-by-hasib.vercel.app/)
 
 ## Repositories
 
-- Client: [<CLIENT_REPO_URL>](https://github.com/hasibsiam119/pizzaHub-client)
-- Server: [<SERVER_REPO_URL>](https://github.com/hasibsiam119/PizzaHub-server)
+- Client: [CLIENT_REPO_URL](https://github.com/hasibsiam119/pizzaHub-client)
+- Server: [SERVER_REPO_URL](https://github.com/hasibsiam119/PizzaHub-server)
 
 ## Features
 
